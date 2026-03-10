@@ -7,11 +7,10 @@ const cspHeader = `
     object-src 'none';
     base-uri 'self';
     form-action 'self';
-    ${
-      process.env.NEXT_PUBLIC_CLOUD_ENABLED === "true"
-        ? "upgrade-insecure-requests;"
-        : ""
-    }
+    ${process.env.NEXT_PUBLIC_CLOUD_ENABLED === "true"
+    ? "upgrade-insecure-requests;"
+    : ""
+  }
 `;
 
 /** @type {import('next').NextConfig} */
@@ -84,27 +83,23 @@ const nextConfig = {
       },
       {
         source: "/ph_ingest/:path*",
-        destination: `${
-          process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"
-        }/:path*`,
+        destination: `${process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"
+          }/:path*`,
       },
       {
         source: "/api/docs/:path*", // catch /api/docs and /api/docs/...
-        destination: `${
-          process.env.INTERNAL_URL || "http://localhost:8080"
-        }/docs/:path*`,
+        destination: `${process.env.INTERNAL_URL || "http://135.222.42.103:8080"
+          }/docs/:path*`,
       },
       {
         source: "/api/docs", // if you also need the exact /api/docs
-        destination: `${
-          process.env.INTERNAL_URL || "http://localhost:8080"
-        }/docs`,
+        destination: `${process.env.INTERNAL_URL || "http://135.222.42.103:8080"
+          }/docs`,
       },
       {
         source: "/openapi.json",
-        destination: `${
-          process.env.INTERNAL_URL || "http://localhost:8080"
-        }/openapi.json`,
+        destination: `${process.env.INTERNAL_URL || "http://135.222.42.103:8080"
+          }/openapi.json`,
       },
     ];
   },

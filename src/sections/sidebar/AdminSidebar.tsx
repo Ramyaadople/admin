@@ -3,9 +3,23 @@
 import { usePathname } from "next/navigation";
 import { useSettingsContext } from "@/providers/SettingsProvider";
 import { CgArrowsExpandUpLeft } from "react-icons/cg";
+import {
+  FiFileText,
+  FiUsers,
+  FiDatabase,
+  FiCpu,
+  FiBookOpen,
+  FiMessageSquare,
+  FiDollarSign,
+  FiBarChart2,
+  FiShield,
+  FiSettings,
+} from "react-icons/fi";
 import Text from "@/refresh-components/texts/Text";
 import SidebarSection from "@/sections/sidebar/SidebarSection";
 import SidebarWrapper from "@/sections/sidebar/SidebarWrapper";
+import SidebarBody from "@/sections/sidebar/SidebarBody";
+import SidebarTab from "@/refresh-components/buttons/SidebarTab";
 import { useIsKGExposed } from "@/app/admin/kg/utils";
 import { useCustomAnalyticsEnabled } from "@/lib/hooks/useCustomAnalyticsEnabled";
 import { useUser } from "@/providers/UserProvider";
@@ -17,11 +31,29 @@ import {
 } from "@/lib/billing";
 import { usePaidEnterpriseFeaturesEnabled } from "@/components/settings/usePaidEnterpriseFeaturesEnabled";
 import { CombinedSettings } from "@/interfaces/settings";
-import SidebarTab from "@/refresh-components/buttons/SidebarTab";
-import SidebarBody from "@/sections/sidebar/SidebarBody";
 import { SvgArrowUpCircle } from "@opal/icons";
 import { ADMIN_PATHS, sidebarItem } from "@/lib/admin-routes";
 import UserAvatarPopover from "@/sections/sidebar/UserAvatarPopover";
+
+// ─── Custom nav items with icons ───────────────────────────────────────────
+
+const custom_main_items = () => [
+  { link: "/admin/applications",   icon: FiFileText,      name: "Applications" },
+  { link: "/admin/applicants",     icon: FiUsers,         name: "Applicants" },
+  { link: "/admin/bank-sweep",     icon: FiDatabase,      name: "Bank Sweep Rules" },
+  { link: "/admin/ai-decisions",   icon: FiCpu,           name: "AI Decisions" },
+  { link: "/admin/knowledge-base", icon: FiBookOpen,      name: "Knowledge Base" },
+  { link: "/admin/chatbot-logs",   icon: FiMessageSquare, name: "Chatbot Logs" },
+  { link: "/admin/transactions",   icon: FiDollarSign,    name: "Transactions" },
+  { link: "/admin/system-logs",    icon: FiBarChart2,     name: "System Logs" },
+];
+
+const custom_access_items = () => [
+  { link: "/admin/roles",    icon: FiShield,   name: "Roles & Permissions" },
+  { link: "/admin/settings", icon: FiSettings, name: "Settings" },
+];
+
+// ─── Original items (kept) ────────────────────────────────────────────────
 
 const connectors_items = () => [
   sidebarItem(ADMIN_PATHS.INDEXING_STATUS),
@@ -34,27 +66,10 @@ const document_management_items = () => [
   sidebarItem(ADMIN_PATHS.DOCUMENT_FEEDBACK),
 ];
 
-const custom_agents_items = (isCurator: boolean, enableEnterprise: boolean) => {
-  const items = [sidebarItem(ADMIN_PATHS.AGENTS)];
-
-  if (!isCurator) {
-    items.push(
-      sidebarItem(ADMIN_PATHS.SLACK_BOTS),
-      sidebarItem(ADMIN_PATHS.DISCORD_BOTS)
-    );
-  }
-
-  items.push(
-    sidebarItem(ADMIN_PATHS.MCP_ACTIONS),
-    sidebarItem(ADMIN_PATHS.OPENAPI_ACTIONS)
-  );
-
-  if (enableEnterprise) {
-    items.push(sidebarItem(ADMIN_PATHS.STANDARD_ANSWERS));
-  }
-
-  return items;
-};
+// Custom Agents: only "Agents" item (no Slack/Discord/MCP/OpenAPI/Standard Answers)
+const custom_agents_items = () => [
+  sidebarItem(ADMIN_PATHS.AGENTS),
+];
 
 const collections = (
   isCurator: boolean,
@@ -68,34 +83,44 @@ const collections = (
   const vectorDbEnabled = settings?.settings.vector_db_enabled !== false;
 
   return [
+    // ── Custom top-level sections ──────────────────────────────────────
+    {
+      name: "",
+      items: custom_main_items(),
+    },
+    {
+      name: "Access",
+      items: custom_access_items(),
+    },
+
+    // ── User Management ────────────────────────────────────────────────
+    {
+      name: "User Management",
+      items: [
+        sidebarItem(ADMIN_PATHS.USERS),
+        ...(enableEnterprise ? [sidebarItem(ADMIN_PATHS.GROUPS)] : []),
+        sidebarItem(ADMIN_PATHS.API_KEYS),
+        sidebarItem(ADMIN_PATHS.TOKEN_RATE_LIMITS),
+      ],
+    },
+
+    // ── Connectors ─────────────────────────────────────────────────────
     ...(vectorDbEnabled
-      ? [
-          {
-            name: "Connectors",
-            items: connectors_items(),
-          },
-        ]
+      ? [{ name: "Connectors", items: connectors_items() }]
       : []),
+
+    // ── Document Management ────────────────────────────────────────────
     ...(vectorDbEnabled
-      ? [
-          {
-            name: "Document Management",
-            items: document_management_items(),
-          },
-        ]
+      ? [{ name: "Document Management", items: document_management_items() }]
       : []),
+
+    // ── Custom Agents (Agents only) ────────────────────────────────────
     {
       name: "Custom Agents",
-      items: custom_agents_items(isCurator, enableEnterprise),
+      items: custom_agents_items(),
     },
-    ...(isCurator && enableEnterprise
-      ? [
-          {
-            name: "User Management",
-            items: [sidebarItem(ADMIN_PATHS.GROUPS)],
-          },
-        ]
-      : []),
+
+    // ── Configuration (no Image Generation) ───────────────────────────
     ...(!isCurator
       ? [
           {
@@ -104,7 +129,7 @@ const collections = (
               sidebarItem(ADMIN_PATHS.CHAT_PREFERENCES),
               sidebarItem(ADMIN_PATHS.LLM_MODELS),
               sidebarItem(ADMIN_PATHS.WEB_SEARCH),
-              sidebarItem(ADMIN_PATHS.IMAGE_GENERATION),
+              // IMAGE_GENERATION removed intentionally
               sidebarItem(ADMIN_PATHS.CODE_INTERPRETER),
               ...(!enableCloud && vectorDbEnabled
                 ? [
@@ -115,47 +140,44 @@ const collections = (
                   ]
                 : []),
               sidebarItem(ADMIN_PATHS.DOCUMENT_PROCESSING),
+              sidebarItem(ADMIN_PATHS.SLACK_BOTS),
+              sidebarItem(ADMIN_PATHS.DISCORD_BOTS),
+              sidebarItem(ADMIN_PATHS.MCP_ACTIONS),
+              sidebarItem(ADMIN_PATHS.OPENAPI_ACTIONS),
+              ...(enableEnterprise
+                ? [sidebarItem(ADMIN_PATHS.STANDARD_ANSWERS)]
+                : []),
               ...(kgExposed ? [sidebarItem(ADMIN_PATHS.KNOWLEDGE_GRAPH)] : []),
             ],
           },
+        ]
+      : []),
+
+    // ── Performance ────────────────────────────────────────────────────
+    ...(enableEnterprise && !isCurator
+      ? [
           {
-            name: "User Management",
+            name: "Performance",
             items: [
-              sidebarItem(ADMIN_PATHS.USERS),
-              ...(enableEnterprise ? [sidebarItem(ADMIN_PATHS.GROUPS)] : []),
-              sidebarItem(ADMIN_PATHS.API_KEYS),
-              sidebarItem(ADMIN_PATHS.TOKEN_RATE_LIMITS),
+              sidebarItem(ADMIN_PATHS.USAGE),
+              ...(settings?.settings.query_history_type !== "disabled"
+                ? [sidebarItem(ADMIN_PATHS.QUERY_HISTORY)]
+                : []),
+              ...(!enableCloud && customAnalyticsEnabled
+                ? [sidebarItem(ADMIN_PATHS.CUSTOM_ANALYTICS)]
+                : []),
             ],
           },
-          ...(enableEnterprise
-            ? [
-                {
-                  name: "Permissions",
-                  items: [sidebarItem(ADMIN_PATHS.SCIM)],
-                },
-              ]
-            : []),
-          ...(enableEnterprise
-            ? [
-                {
-                  name: "Performance",
-                  items: [
-                    sidebarItem(ADMIN_PATHS.USAGE),
-                    ...(settings?.settings.query_history_type !== "disabled"
-                      ? [sidebarItem(ADMIN_PATHS.QUERY_HISTORY)]
-                      : []),
-                    ...(!enableCloud && customAnalyticsEnabled
-                      ? [sidebarItem(ADMIN_PATHS.CUSTOM_ANALYTICS)]
-                      : []),
-                  ],
-                },
-              ]
-            : []),
+        ]
+      : []),
+
+    // ── Billing / Upgrade ──────────────────────────────────────────────
+    ...(!isCurator
+      ? [
           {
-            name: "Settings",
+            name: "Plan",
             items: [
               ...(enableEnterprise ? [sidebarItem(ADMIN_PATHS.THEME)] : []),
-              // Always show billing/upgrade - community users need access to upgrade
               {
                 ...sidebarItem(ADMIN_PATHS.BILLING),
                 ...(hasSubscription
@@ -172,12 +194,14 @@ const collections = (
   ];
 };
 
+// ─── Props ─────────────────────────────────────────────────────────────────
+
 interface AdminSidebarProps {
-  // Cloud flag is passed from server component (Layout.tsx) since it's a build-time constant
   enableCloudSS: boolean;
-  // Enterprise flag is also passed but we override it with runtime license check below
   enableEnterpriseSS: boolean;
 }
+
+// ─── Component ─────────────────────────────────────────────────────────────
 
 export default function AdminSidebar({
   enableCloudSS,
@@ -190,17 +214,11 @@ export default function AdminSidebar({
   const settings = useSettingsContext();
   const { data: billingData } = useBillingInformation();
   const { data: licenseData } = useLicense();
-
-  // Use runtime license check for enterprise features
-  // This checks settings.ee_features_enabled (set by backend based on license status)
-  // Falls back to build-time check if LICENSE_ENFORCEMENT_ENABLED=false
   const enableEnterprise = usePaidEnterpriseFeaturesEnabled();
 
   const isCurator =
     user?.role === UserRole.CURATOR || user?.role === UserRole.GLOBAL_CURATOR;
 
-  // Check if user has an active subscription or license for billing link text
-  // Show "Plans & Billing" if they have either (even if Stripe connection fails)
   const hasSubscription = Boolean(
     (billingData && hasActiveSubscription(billingData)) ||
       licenseData?.has_license
